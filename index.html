@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>계산기</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --key: #000000;
+  --on-key: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114; --card: #1B1D22; --fill: rgb(255 255 255 / .07);
+    --text: #F4F5F7; --quiet: #B6BAC4;
+    --key: #F4F5F7; --on-key: #111214;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  flex-direction: column;
+}
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 28px 24px 16px;
+  min-height: 120px;
+  gap: 6px;
+}
+.history {
+  font-size: 15px;
+  color: var(--quiet);
+  min-height: 20px;
+  word-break: break-all;
+  text-align: right;
+}
+.display {
+  font-size: clamp(40px, 14vw, 64px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  word-break: break-all;
+  text-align: right;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+}
+button {
+  appearance: none;
+  border: none;
+  border-radius: 20px;
+  min-height: 68px;
+  font: inherit;
+  font-size: 26px;
+  font-weight: 600;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+button:active { transform: scale(.97); }
+button.op { background: var(--fill); color: var(--text); }
+button.clear { background: var(--fill); color: var(--quiet); font-size: 22px; }
+button.equals { background: var(--key); color: var(--on-key); }
+.span2 { grid-column: span 2; }
+</style>
+</head>
+<body>
+  <div class="screen" aria-live="polite">
+    <div class="history" id="history"></div>
+    <div class="display" id="display">0</div>
+  </div>
+  <div class="pad" id="pad">
+    <button data-k="7">7</button>
+    <button data-k="8">8</button>
+    <button data-k="9">9</button>
+    <button class="clear" data-k="C">초기화</button>
+    <button data-k="4">4</button>
+    <button data-k="5">5</button>
+    <button data-k="6">6</button>
+    <button class="op" data-k="+">＋</button>
+    <button data-k="1">1</button>
+    <button data-k="2">2</button>
+    <button data-k="3">3</button>
+    <button class="op" data-k="-">−</button>
+    <button class="span2" data-k="0">0</button>
+    <button class="equals span2" data-k="=">＝</button>
+  </div>
+<script>
+(function () {
+  var display = document.getElementById('display');
+  var history = document.getElementById('history');
+  var entry = '0';      // what is being typed
+  var acc = null;       // the stored number
+  var op = null;        // '+' or '-'
+  var fresh = true;     // next digit starts a new entry
+  var repeat = null;    // last {o, v} for repeated '='
+
+  function fmt(n) {
+    if (!isFinite(n)) return '오류';
+    var s = String(Math.round(n * 1e10) / 1e10);
+    if (s.length > 14) s = n.toPrecision(10).replace(/\.?0+$/, '');
+    return s.replace('-', '−');
+  }
+  function compute(a, b, o) { return o === '+' ? a + b : a - b; }
+  function render(expr) {
+    display.textContent = entry.replace('-', '−');
+    history.textContent = expr || '';
+  }
+  function press(k) {
+    if (k >= '0' && k <= '9') {
+      if (fresh) { entry = k; fresh = false; }
+      else if (entry.replace('-', '').length < 12) { entry += k; }
+      repeat = null;
+      render(op !== null && acc !== null ? fmt(acc) + ' ' + (op === '+' ? '＋' : '−') : '');
+      return;
+    }
+    if (k === 'C') {
+      entry = '0'; acc = null; op = null; fresh = true; repeat = null;
+      render(''); return;
+    }
+    if (k === '+' || k === '-') {
+      if (op !== null && !fresh) {
+        acc = compute(acc, parseFloat(entry), op);
+        entry = String(acc);
+      } else if (op === null) {
+        acc = parseFloat(entry);
+      }
+      op = k; fresh = true; repeat = null;
+      render(fmt(acc) + ' ' + (op === '+' ? '＋' : '−'));
+      return;
+    }
+    if (k === '=') {
+      if (op !== null && acc !== null) {
+        var b = parseFloat(entry);
+        var r = compute(acc, b, op);
+        var expr = fmt(acc) + ' ' + (op === '+' ? '＋' : '−') + ' ' + fmt(b) + ' ＝';
+        repeat = { o: op, v: b };
+        entry = String(r); acc = null; op = null; fresh = true;
+        render(expr); return;
+      }
+      if (repeat) {
+        var v = compute(parseFloat(entry), repeat.v, repeat.o);
+        entry = String(v); fresh = true;
+        render(''); return;
+      }
+      return;
+    }
+  }
+  document.getElementById('pad').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) press(b.dataset.k);
+  });
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (/^[0-9]$/.test(k)) press(k);
+    else if (k === '+' || k === '-') press(k);
+    else if (k === '=' || k === 'Enter') { e.preventDefault(); press('='); }
+    else if (k === 'Escape' || k === 'c' || k === 'C') press('C');
+  });
+  render('');
+})();
+</script>
+</body>
+</html>
