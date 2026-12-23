@@ -670,7 +670,7 @@
   function onTouchCancel() {
     clearTimeout(holdTimer);
     touch = null;
-    if (session) endSession(false);
+    if (session && (session.source === 'direct' || session.source === 'hold')) endSession(false);
   }
 
   function cancelTouch() {
