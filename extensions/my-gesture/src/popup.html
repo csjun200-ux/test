@@ -12,6 +12,17 @@
     <h1>제스처 내비</h1>
   </header>
   <main>
+    <section class="card media-card">
+      <button type="button" class="media-btn" id="mediaToggle" aria-label="현재 탭 재생/일시정지 (음소거 해제)">
+        <span class="media-icon" aria-hidden="true">⏯</span>
+        <span class="media-text">
+          <strong>현재 탭 재생/일시정지</strong>
+          <small>음소거 해제 우선</small>
+        </span>
+      </button>
+      <p class="media-result" id="mediaResult" role="status" hidden></p>
+    </section>
+
     <section class="card">
       <label class="row">
         <span class="row-title">제스처 사용 <small>(전체)</small></span>

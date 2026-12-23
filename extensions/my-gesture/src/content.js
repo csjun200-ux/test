@@ -2,7 +2,7 @@
  * 제스처 내비 — content script
  *   - 직접 그어서 제스처(기본) / 선택형 플로팅 버튼 / 길게 눌러 시작
  *   - shadow DOM 궤적 캔버스 + 방향·동작 이름 HUD
- *   - 페이지 이동 계열은 이 스크립트에서, 탭·영상·링크 열기는 background 에서 실행
+ *   - 페이지 이동 계열은 이 스크립트에서, 탭·영상·링크·웹페이지 열기는 background 에서 실행
  */
 (() => {
   'use strict';
@@ -226,7 +226,7 @@
     const b = G.findBinding(S, g);
     ui.hud.classList.remove('msg');
     ui.hudArrows.textContent = G.gestureToArrows(g) || '·';
-    ui.hudLabel.textContent = g ? (b ? G.actionLabel(b.action) : '할당 없음') : '방향을 그으세요';
+    ui.hudLabel.textContent = g ? (b ? G.bindingLabel(b) : '할당 없음') : '방향을 그으세요';
     ui.hud.style.display = 'block';
   }
   function hudMessage(text, ms) {
@@ -390,9 +390,30 @@
         });
         return;
       }
+      case 'open_url': {
+        const url = G.normalizeUrl(b.url);
+        if (!url) {
+          hudMessage('웹페이지 주소를 설정에서 지정해 주세요', 1600);
+          return;
+        }
+        const label = G.urlLabel(url);
+        const openMode = G.normalizeOpenMode(b.openMode);
+        if (openMode === 'current') {
+          hudMessage(label, 600);
+          try { location.href = url; } catch (e) { /* ignore */ }
+          return;
+        }
+        hudMessage(label, 800);
+        sendToBg({ action: 'open_url', url: url, openMode: openMode }).then((res) => {
+          if (!res) return;
+          if (!res.ok) hudMessage(res.msg || '실행하지 못했습니다', 1600);
+          else if (res.msg) hudMessage(res.msg, 1300);
+        });
+        return;
+      }
       default:
         // 탭·영상 계열은 background 에서 실행
-        hudMessage(G.actionLabel(action), 800);
+        hudMessage(G.bindingLabel(b) || G.actionLabel(action), 800);
         sendToBg({ action: action }).then((res) => {
           if (!res) return;
           if (!res.ok) {

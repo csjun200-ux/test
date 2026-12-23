@@ -82,6 +82,7 @@
 
     <section class="card">
       <h2>5. 제스처 매핑</h2>
+      <p class="hint">동작을 <b>‘특정 웹페이지 열기’</b>로 고르면 제스처마다 열 주소와 열기 방식을 따로 정할 수 있습니다. 예: <code>↓→</code> 유튜브, <code>↑←</code> 네이버.</p>
       <div id="bindList" class="bind-list"></div>
 
       <div class="add-box">
@@ -101,6 +102,21 @@
         <div class="add-row">
           <select id="newAction"></select>
           <button type="button" class="btn primary" id="btnAddBind">제스처 추가</button>
+        </div>
+        <div class="open-url-box" id="newOpenUrlBox" hidden>
+          <label class="field">
+            <span>열 웹페이지 주소</span>
+            <input type="text" id="newUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: m.youtube.com">
+          </label>
+          <label class="field">
+            <span>열기 방식</span>
+            <select id="newOpenMode">
+              <option value="new_active">새 탭에서 열기 (바로 보기)</option>
+              <option value="new_bg">새 탭에서 열기 (백그라운드)</option>
+              <option value="current">현재 탭에서 열기</option>
+            </select>
+          </label>
+          <p class="hint">https:// 없이 도메인만 적어도 됩니다. http/https 주소만 열 수 있습니다.</p>
         </div>
         <p class="hint" id="addNote" hidden></p>
       </div>

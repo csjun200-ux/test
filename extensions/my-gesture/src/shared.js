@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 1;
+  const VERSION = 2; // v1.1.0: open_url(제스처별 url·openMode) 추가
   const MAX_STROKES = 3;
 
   /** 방향 기호 → 화살표 */
@@ -26,10 +26,24 @@
     { id: 'tab_prev', label: '이전 탭', group: '탭', where: 'bg' },
     { id: 'media_toggle', label: '영상 재생/일시정지', group: '영상', where: 'bg' },
     { id: 'link_open', label: '링크 열기', group: '링크', where: 'bg' },
+    { id: 'open_url', label: '특정 웹페이지 열기', group: '웹페이지', where: 'bg' },
     { id: 'none', label: '동작 없음', group: '기타' }
   ];
   const ACTION_MAP = {};
   for (const a of ACTIONS) ACTION_MAP[a.id] = a;
+
+  /** open_url 의 열기 방식 */
+  const OPEN_MODES = [
+    { id: 'new_active', label: '새 탭에서 열기 (바로 보기)' },
+    { id: 'new_bg', label: '새 탭에서 열기 (백그라운드)' },
+    { id: 'current', label: '현재 탭에서 열기' }
+  ];
+  const OPEN_MODE_IDS = ['new_active', 'new_bg', 'current'];
+  const DEFAULT_OPEN_MODE = 'new_active';
+
+  function normalizeOpenMode(v) {
+    return OPEN_MODE_IDS.indexOf(v) !== -1 ? v : DEFAULT_OPEN_MODE;
+  }
 
   /**
    * 기본 제스처 매핑
@@ -130,12 +144,7 @@
     s.trailWidth = clampNum(s.trailWidth, 2, 12, 5);
     if (typeof s.trailColor !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(s.trailColor)) s.trailColor = '#ff6a00';
     if (['bg', 'new', 'current'].indexOf(s.linkOpenMode) === -1) s.linkOpenMode = 'bg';
-    if (!Array.isArray(s.bindings)) s.bindings = clone(DEFAULT_BINDINGS);
-    const seen = {};
-    s.bindings = s.bindings
-      .filter((b) => b && typeof b.g === 'string' && /^[UDLR]{1,3}$/.test(b.g) && ACTION_MAP[b.action])
-      .map((b) => ({ g: b.g, action: b.action }))
-      .filter((b) => (seen[b.g] ? false : (seen[b.g] = true)));
+    s.bindings = normalizeBindings(s.bindings);
     if (!Array.isArray(s.excludedDomains)) s.excludedDomains = [];
     s.excludedDomains = s.excludedDomains.map(cleanDomain).filter((d, i, arr) => d && arr.indexOf(d) === i);
     if (!isPlainObject(s.siteOff)) s.siteOff = {};
@@ -146,6 +155,30 @@
     s.siteOff = off;
     s.version = VERSION;
     return s;
+  }
+
+  /**
+   * 제스처 매핑 정리 (v1.0.0 → v1.1.0 하위 호환 포함)
+   *   - 배열 [{ g, action }] : v1.0.0 저장 형식 그대로 유지
+   *   - 객체 { "L": "back", ... } : 예전 맵 형식도 배열로 변환
+   *   - open_url 항목은 url(정규화)과 openMode 를 함께 보관, 그 밖의 동작은 { g, action } 만 남김
+   */
+  function normalizeBindings(raw) {
+    let list = null;
+    if (Array.isArray(raw)) {
+      list = raw;
+    } else if (isPlainObject(raw)) {
+      list = Object.keys(raw).map((g) => (isPlainObject(raw[g]) ? Object.assign({ g: g }, raw[g]) : { g: g, action: raw[g] }));
+    }
+    if (!list) list = clone(DEFAULT_BINDINGS);
+    const seen = {};
+    return list
+      .filter((b) => b && typeof b.g === 'string' && /^[UDLR]{1,3}$/.test(b.g) && typeof b.action === 'string' && ACTION_MAP[b.action])
+      .map((b) => {
+        if (b.action !== 'open_url') return { g: b.g, action: b.action };
+        return { g: b.g, action: b.action, url: normalizeUrl(b.url), openMode: normalizeOpenMode(b.openMode) };
+      })
+      .filter((b) => (seen[b.g] ? false : (seen[b.g] = true)));
   }
 
   /** 제스처 문자열에 연결된 동작 찾기 */
@@ -170,6 +203,69 @@
     } catch (e) {
       return false;
     }
+  }
+
+  /**
+   * open_url 용 URL 정규화
+   *   - 'm.youtube.com' 처럼 스킴 없이 적어도 'https://m.youtube.com' 으로 바꿔 준다.
+   *   - http/https 외의 스킴(javascript:, data:, vbscript:, file:, blob: 등)은 모두 '' 로 차단
+   *   - 공백·제어문자·따옴표·꺾쇠·역슬래시, user:pass@host, 잘못된 포트/호스트 이름은 거부
+   *   - URL 표준 객체(QuickJS 등에는 없음)에 기대지 않고 같은 결과를 내는 순수 문자열 규칙
+   */
+  function normalizeUrl(input) {
+    const raw = String(input == null ? '' : input).trim();
+    if (!raw) return '';
+    if (/[\s\u0000-\u001f\u007f<>"'`\\]/.test(raw)) return '';
+    let scheme = 'https';
+    let rest = raw;
+    const sm = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(raw);
+    if (sm) {
+      const name = sm[1].toLowerCase();
+      if (name !== 'http' && name !== 'https') return '';
+      if (!/^https?:\/\//i.test(raw)) return '';
+      scheme = name;
+      rest = raw.replace(/^https?:\/\//i, '');
+    } else if (raw.indexOf('//') === 0) {
+      rest = raw.slice(2);
+    }
+    if (!rest) return '';
+    const authority = rest.split(/[/?#]/, 1)[0] || '';
+    if (!authority || authority.indexOf('@') !== -1) return '';
+    let host = authority;
+    let port = '';
+    const c = authority.lastIndexOf(':');
+    if (c !== -1) {
+      host = authority.slice(0, c);
+      port = authority.slice(c + 1);
+      if (!/^\d{1,5}$/.test(port)) return '';
+      const pn = Number(port);
+      if (pn < 1 || pn > 65535) return '';
+    }
+    host = host.toLowerCase();
+    if (host.length > 253) return '';
+    const label = '[a-z0-9\u00a1-\uffff](?:[a-z0-9\u00a1-\uffff-]{0,61}[a-z0-9\u00a1-\uffff])?';
+    const domainRe = new RegExp('^' + label + '(?:\\.' + label + ')+$');
+    if (host !== 'localhost' && !domainRe.test(host)) return '';
+    const tail = rest.slice(authority.length);
+    return scheme + '://' + host + (port ? ':' + port : '') + tail;
+  }
+
+  /** URL 을 HUD·목록에 짧게 보여 줄 이름 (예: 'm.youtube.com 열기') */
+  function urlLabel(url) {
+    const u = normalizeUrl(url);
+    if (!u) return '웹페이지 열기';
+    const rest = u.replace(/^https?:\/\//i, '');
+    const authority = rest.split(/[/?#]/, 1)[0] || '';
+    let host = authority.split(':')[0].toLowerCase();
+    if (host.indexOf('www.') === 0) host = host.slice(4);
+    return host ? host + ' 열기' : '웹페이지 열기';
+  }
+
+  /** 매핑 항목의 표시 이름 (open_url 이면 도메인 이름) */
+  function bindingLabel(b) {
+    if (!b) return '';
+    if (b.action === 'open_url') return urlLabel(b.url);
+    return actionLabel(b.action);
   }
   /** 닫은 탭 스택에 다시 넣어도 되는 URL */
   function isRestorableUrl(u) {
@@ -291,10 +387,18 @@
     cleanDomain: cleanDomain,
     normalizeSettings: normalizeSettings,
     findBinding: findBinding,
+    OPEN_MODES: OPEN_MODES,
+    OPEN_MODE_IDS: OPEN_MODE_IDS,
+    DEFAULT_OPEN_MODE: DEFAULT_OPEN_MODE,
+    normalizeOpenMode: normalizeOpenMode,
+    normalizeBindings: normalizeBindings,
     actionLabel: actionLabel,
+    bindingLabel: bindingLabel,
     gestureToArrows: gestureToArrows,
     isSafeUrl: isSafeUrl,
     isRestorableUrl: isRestorableUrl,
+    normalizeUrl: normalizeUrl,
+    urlLabel: urlLabel,
     Recognizer: Recognizer
   };
 

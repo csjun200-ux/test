@@ -50,3 +50,26 @@ main { padding: 0 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 }
 .btn.primary { background: #ff7a1a; color: #201305; }
 .btn.primary:active { filter: brightness(.92); }
+
+/* 현재 탭 재생/일시정지 원탭 버튼 */
+.media-card { padding: 10px; }
+.media-btn {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px;
+  padding: 10px 14px; border: 0; border-radius: 12px; cursor: pointer; text-align: left;
+  background: #ff7a1a; color: #201305; font: inherit;
+  box-shadow: 0 2px 6px rgba(255, 122, 26, .28);
+  -webkit-tap-highlight-color: transparent;
+}
+.media-btn:active { filter: brightness(.93); }
+.media-btn:disabled { opacity: .65; cursor: default; }
+.media-icon { font-size: 26px; line-height: 1; flex: none; }
+.media-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.media-text strong { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.media-text small { font-size: 12px; font-weight: 500; opacity: .8; }
+.media-result { margin: 8px 2px 0; font-size: 13px; font-weight: 600; color: #1a7f4b; }
+.media-result.err { color: #c0451b; }
+@media (prefers-color-scheme: dark) {
+  .media-btn { background: #ff7a1a; color: #1c1206; }
+  .media-result { color: #6fd39a; }
+  .media-result.err { color: #ff9a7a; }
+}

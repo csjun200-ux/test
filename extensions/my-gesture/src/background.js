@@ -1,7 +1,7 @@
 /*
  * 제스처 내비 — background (service worker)
- *   - 탭 동작: 닫기 / 새 탭 / 닫은 탭 다시 열기 / 다음·이전 탭 / 링크 열기
- *   - 영상 재생·일시정지 (이전 v1.1.0 확장의 토글 로직: 음소거 해제 우선)
+ *   - 탭 동작: 닫기 / 새 탭 / 닫은 탭 다시 열기 / 다음·이전 탭 / 링크 열기 / 특정 웹페이지 열기(open_url)
+ *   - 영상 재생·일시정지 (이전 v1.1.0 확장의 토글 로직: 음소거 해제 우선) — 제스처와 팝업 버튼 모두 여기로 온다
  *   - 닫은 탭 스택은 chrome.sessions API 없이 storage.local 에 직접 기록 (Android Vivaldi 호환)
  */
 importScripts('shared.js');
@@ -385,6 +385,34 @@ async function handleAction(msg, tab) {
       }
       return { ok: true, msg: active ? '새 탭에서 열기' : '백그라운드 탭에서 열기' };
     }
+    case 'open_url': {
+      // 설정에서 정해 둔 특정 웹페이지로 바로 이동한다 (URL 유효성 재확인)
+      const url = G.normalizeUrl(msg.url);
+      if (!url) return { ok: false, msg: '열 수 없는 주소입니다' };
+      const openMode = G.normalizeOpenMode(msg.openMode);
+      const label = G.urlLabel(url);
+      if (openMode === 'current') {
+        try { await chrome.tabs.update(tab.id, { url: url }); }
+        catch (e) { return { ok: false, msg: '웹페이지를 열지 못했습니다' }; }
+        return { ok: true, msg: label };
+      }
+      const active = openMode === 'new_active';
+      try {
+        try {
+          await chrome.tabs.create({
+            url: url,
+            active: active,
+            openerTabId: tab.id,
+            index: (!active && typeof tab.index === 'number') ? tab.index + 1 : undefined
+          });
+        } catch (e) {
+          await chrome.tabs.create({ url: url, active: active });
+        }
+      } catch (e2) {
+        return { ok: false, msg: '웹페이지를 열지 못했습니다' };
+      }
+      return { ok: true, msg: label };
+    }
     default:
       return { ok: false, msg: '알 수 없는 동작입니다' };
   }
@@ -392,7 +420,11 @@ async function handleAction(msg, tab) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object' || msg.t !== 'act') return false;
-  const tab = sender.tab;
+  let tab = sender && sender.tab;
+  if ((!tab || tab.id == null) && typeof msg.tabId === 'number' && isFinite(msg.tabId)) {
+    // 확장 팝업(팝업의 재생/일시정지 버튼)은 sender.tab 이 없으므로 msg.tabId 로 탭을 지정한다
+    tab = { id: msg.tabId };
+  }
   if (!tab || tab.id == null) {
     sendResponse({ ok: false, msg: '탭 정보를 찾을 수 없습니다' });
     return false;

@@ -64,6 +64,87 @@
     }
   }
 
+  /** 특정 웹페이지 열기(open_url) 매핑용 주소 입력창 + 열기 방식 선택 */
+  function makeOpenUrlControls(g) {
+    const initial = S.bindings.find((x) => x.g === g) || {};
+    const box = document.createElement('div');
+    box.className = 'bind-extra';
+
+    const url = document.createElement('input');
+    url.type = 'text';
+    url.className = 'url-input';
+    url.inputMode = 'url';
+    url.setAttribute('autocomplete', 'off');
+    url.setAttribute('autocapitalize', 'off');
+    url.spellcheck = false;
+    url.placeholder = '예: m.youtube.com';
+    url.value = initial.url || '';
+    url.setAttribute('aria-label', '열 웹페이지 주소');
+
+    const mode = document.createElement('select');
+    mode.className = 'mode-select';
+    for (const m of G.OPEN_MODES) {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = m.label;
+      mode.appendChild(o);
+    }
+    mode.value = G.normalizeOpenMode(initial.openMode);
+    mode.setAttribute('aria-label', '열기 방식');
+
+    const msg = document.createElement('p');
+    msg.className = 'hint url-msg';
+    msg.hidden = true;
+
+    function find() {
+      const b = S.bindings.find((x) => x.g === g);
+      return b && b.action === 'open_url' ? b : null;
+    }
+
+    function commit(final) {
+      const b = find();
+      if (!b) return true;
+      const raw = url.value.trim();
+      if (!raw) {
+        b.url = '';
+        url.classList.remove('invalid');
+        msg.hidden = true;
+        msg.textContent = '';
+        if (final) save(); else saveSoon();
+        return true;
+      }
+      const norm = G.normalizeUrl(raw);
+      if (!norm) {
+        url.classList.add('invalid');
+        msg.textContent = 'http:// 또는 https:// 주소만 열 수 있습니다. 예: m.youtube.com';
+        msg.hidden = false;
+        return false;
+      }
+      url.classList.remove('invalid');
+      msg.hidden = true;
+      msg.textContent = '';
+      b.url = norm;
+      if (final && url.value !== norm) url.value = norm;
+      if (final) save(); else saveSoon();
+      return true;
+    }
+
+    url.addEventListener('input', () => commit(false));
+    url.addEventListener('change', () => commit(true));
+    url.addEventListener('blur', () => commit(true));
+    mode.addEventListener('change', () => {
+      const b = find();
+      if (!b) return;
+      b.openMode = G.normalizeOpenMode(mode.value);
+      save();
+    });
+
+    box.appendChild(url);
+    box.appendChild(mode);
+    box.appendChild(msg);
+    return box;
+  }
+
   function renderBindings() {
     const list = $('bindList');
     list.innerHTML = '';
@@ -90,8 +171,13 @@
       sel.value = b.action;
       sel.setAttribute('aria-label', '동작');
       sel.addEventListener('change', () => {
-        S.bindings[idx].action = sel.value;
+        const cur = S.bindings[idx];
+        if (!cur) return;
+        const next = sel.value;
+        cur.action = next;
+        if (next === 'open_url') cur.openMode = G.normalizeOpenMode(cur.openMode);
         save();
+        renderBindings(); // open_url 이면 주소 입력칸을 바로 보여 준다
       });
 
       const del = document.createElement('button');
@@ -109,6 +195,7 @@
       row.appendChild(code);
       row.appendChild(sel);
       row.appendChild(del);
+      if (b.action === 'open_url') row.appendChild(makeOpenUrlControls(b.g));
       list.appendChild(row);
     });
   }
@@ -218,6 +305,11 @@
     if (padCtx) padCtx.clearRect(0, 0, pad.width, pad.height);
   });
 
+  function syncNewActionUi() {
+    const box = $('newOpenUrlBox');
+    if (box) box.hidden = $('newAction').value !== 'open_url';
+  }
+
   function addBinding() {
     if (!compose || !/^[UDLR]{1,3}$/.test(compose)) {
       note('먼저 패드에 제스처를 그리거나 방향 화살표를 눌러 제스처를 만드세요.');
@@ -225,16 +317,40 @@
     }
     const action = $('newAction').value;
     if (!G.ACTION_MAP[action]) return;
+    let url = '';
+    let openMode = G.DEFAULT_OPEN_MODE;
+    if (action === 'open_url') {
+      const raw = ($('newUrl').value || '').trim();
+      if (!raw) {
+        note('열 웹페이지 주소를 입력해 주세요. 예: m.youtube.com');
+        try { $('newUrl').focus(); } catch (e) { /* ignore */ }
+        return;
+      }
+      const norm = G.normalizeUrl(raw);
+      if (!norm) {
+        $('newUrl').classList.add('invalid');
+        note('http:// 또는 https:// 주소만 열 수 있습니다. 예: m.youtube.com');
+        try { $('newUrl').focus(); } catch (e) { /* ignore */ }
+        return;
+      }
+      $('newUrl').classList.remove('invalid');
+      url = norm;
+      openMode = G.normalizeOpenMode($('newOpenMode').value);
+    }
     const existing = S.bindings.find((b) => b.g === compose);
     if (existing) {
       existing.action = action;
-      note('이미 있던 제스처 ' + G.gestureToArrows(compose) + ' 의 동작을 바꿨습니다.');
+      if (action === 'open_url') { existing.url = url; existing.openMode = openMode; }
+      note('이미 있던 제스처 ' + G.gestureToArrows(compose) + ' → ' + G.bindingLabel(existing) + ' 로 바꿨습니다.');
     } else {
-      S.bindings.push({ g: compose, action: action });
-      note('제스처 ' + G.gestureToArrows(compose) + ' → ' + G.actionLabel(action) + ' 추가됨');
+      const nb = { g: compose, action: action };
+      if (action === 'open_url') { nb.url = url; nb.openMode = openMode; }
+      S.bindings.push(nb);
+      note('제스처 ' + G.gestureToArrows(compose) + ' → ' + G.bindingLabel(nb) + ' 추가됨');
     }
     save();
     renderBindings();
+    if (action === 'open_url') $('newUrl').value = '';
     setCompose('');
     if (padCtx) padCtx.clearRect(0, 0, pad.width, pad.height);
   }
@@ -258,6 +374,9 @@
   function init() {
     populateActionSelect($('newAction'));
     $('newAction').value = 'tab_close';
+    $('newOpenMode').value = G.DEFAULT_OPEN_MODE;
+    syncNewActionUi();
+    $('newAction').addEventListener('change', syncNewActionUi);
 
     chrome.storage.local.get(KEY, (r) => {
       S = G.normalizeSettings(r && r[KEY] !== undefined ? r[KEY] : null);
