@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "제스처 내비",
+  "short_name": "제스처 내비",
+  "version": "1.0.0",
+  "description": "손가락으로 화면에 바로 그어 뒤로·앞으로·새로고침·탭 닫기·닫은 탭 다시 열기·영상 재생/일시정지를 실행합니다.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/shared.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_title": "제스처 내비",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "src/options.html",
+    "open_in_tab": true
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvoq1kPpEBdtijmm1vChOF95LZKZI5lrOqf/zCz1U9H4ff1/bKlVH3WkcBkuRjxmfjVcHfAEru25vJTGVY0Xxu67O7dkl68mnsTOizey3jfPhYimn/RtEEOvYEAc07aRVT5vV2aSj9Bk1wruAqemBOkYQLwHiflXJaZAaGUhydE10ZIfm5wRNI7NnDNRUqcapMEscv5CijkWtyrapReyi4Rq+kFM0qKRGz0yVoum3ga/Vq6S338gfPaNeeMIHggGTXB76CMHST9S4kt4jHga0n/zUqQO3plQcKJJ4EE07bxYndOjtAcVMg7e3mMRJj7hwnliVsc5pJB+HVkqK1YoAsQIDAQAB"
+}

@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "현재 탭 재생/일시정지",
+  "version": "1.1.0",
+  "description": "아이콘을 누르면 음소거 해제 → 일시정지 → 재생 순으로 현재 탭 영상을 제어합니다.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "음소거 해제 / 재생 / 일시정지",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

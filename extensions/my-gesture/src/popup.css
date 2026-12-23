@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  width: 300px;
+  max-width: 100vw;
+  background: #f4f5f7;
+  color: #1c1f24;
+  font: 14px/1.45 system-ui, -apple-system, "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  body { background: #17191d; color: #e8eaee; }
+  .card { background: #22252b !important; border-color: #343841 !important; }
+  .hint, .note, .site-name { color: #9aa1ad !important; }
+  .btn.primary { background: #ff7a1a; color: #1c1206; }
+  .switch .slider { background: #4a4f5a; }
+}
+.top { display: flex; align-items: center; gap: 9px; padding: 12px 14px 8px; }
+.top h1 { margin: 0; font-size: 16px; font-weight: 700; }
+main { padding: 0 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.card {
+  background: #fff;
+  border: 1px solid #e1e4e9;
+  border-radius: 12px;
+  padding: 4px 12px;
+}
+.card h2 { margin: 10px 0 2px; font-size: 12px; font-weight: 600; color: #7a828f; }
+.site-name { font-size: 13px; font-weight: 600; color: #4b5260; padding-top: 10px; word-break: break-all; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; cursor: pointer; }
+.row-title { font-size: 14px; font-weight: 500; }
+.row-title small { font-weight: 400; opacity: .6; }
+.hint { margin: 0 0 10px; font-size: 12px; color: #7a828f; }
+.note { margin: 0; font-size: 12px; color: #7a828f; padding: 0 4px; }
+.warn { margin: 0 0 10px; font-size: 12px; color: #c0451b; }
+.switch { position: relative; display: inline-block; width: 46px; height: 28px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.slider {
+  position: absolute; inset: 0; border-radius: 999px; background: #c8ccd4;
+  transition: background .15s;
+}
+.slider::before {
+  content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s;
+}
+.switch input:checked + .slider { background: #ff7a1a; }
+.switch input:checked + .slider::before { transform: translateX(18px); }
+.switch input:disabled + .slider { opacity: .4; }
+.btn {
+  appearance: none; border: 0; border-radius: 10px; font: 600 14px/1 system-ui, -apple-system, "Noto Sans KR", sans-serif;
+  min-height: 46px; padding: 0 16px; cursor: pointer;
+}
+.btn.primary { background: #ff7a1a; color: #201305; }
+.btn.primary:active { filter: brightness(.92); }

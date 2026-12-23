@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>제스처 내비</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon48.png" alt="" width="28" height="28">
+    <h1>제스처 내비</h1>
+  </header>
+  <main>
+    <section class="card">
+      <label class="row">
+        <span class="row-title">제스처 사용 <small>(전체)</small></span>
+        <span class="switch"><input type="checkbox" id="enabled"><span class="slider"></span></span>
+      </label>
+    </section>
+
+    <section class="card" id="site-card" hidden>
+      <div class="site-name" id="host"></div>
+      <label class="row">
+        <span class="row-title">이 사이트에서 사용</span>
+        <span class="switch"><input type="checkbox" id="siteOn"><span class="slider"></span></span>
+      </label>
+      <p class="warn" id="excluded" hidden>설정의 제외 도메인 목록에 있는 사이트입니다.</p>
+    </section>
+    <p class="note" id="nosite" hidden>이 페이지에서는 제스처를 사용할 수 없습니다.</p>
+
+    <section class="card">
+      <h2>제스처 방식</h2>
+      <label class="row">
+        <span class="row-title">직접 그어서 제스처</span>
+        <span class="switch"><input type="checkbox" id="direct"><span class="slider"></span></span>
+      </label>
+      <label class="row">
+        <span class="row-title">플로팅 버튼 표시</span>
+        <span class="switch"><input type="checkbox" id="fab"><span class="slider"></span></span>
+      </label>
+      <p class="hint">버튼 없이 손가락으로 바로 그으려면 ‘직접 그어서’만 켜 두세요. 둘 다 켜도 됩니다.</p>
+    </section>
+
+    <button class="btn primary" id="openOptions">설정 열기</button>
+  </main>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
